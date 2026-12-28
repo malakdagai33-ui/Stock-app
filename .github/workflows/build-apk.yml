@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -23,14 +23,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Set up Android SDK & install API 37
         run: |
+          set +e
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using SDK_ROOT=${SDK_ROOT}"
           echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
           SDKMANAGER=""
           for candidate in \
             "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
@@ -42,15 +52,24 @@ jobs:
               break
             fi
           done
+
           if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            echo "Found sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1
             "$SDKMANAGER" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
-              || "$SDKMANAGER" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
-              || true
+              || "$SDKMANAGER" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
           else
             echo "Warning: sdkmanager not found under ${SDK_ROOT}"
           fi
-          ls -la "${SDK_ROOT}/platforms" "${SDK_ROOT}/build-tools" || true
+
+          # Fix known GitHub Actions API 37 folder mismatch (android-37.0 vs android-37)
+          if [ -d "${SDK_ROOT}/platforms/android-37.0" ] && [ ! -e "${SDK_ROOT}/platforms/android-37" ]; then
+            ln -s "${SDK_ROOT}/platforms/android-37.0" "${SDK_ROOT}/platforms/android-37"
+            echo "Created symlink: platforms/android-37 -> platforms/android-37.0"
+          fi
+
+          ls -la "${SDK_ROOT}/platforms" "${SDK_ROOT}/build-tools"
+          exit 0
 
       - name: Prepare debug keystore
         run: |
@@ -58,6 +77,7 @@ jobs:
             tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
             echo "Decoded debug.keystore from debug.keystore.base64"
           else
+            echo "debug.keystore.base64 not found; generating temporary debug keystore"
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
@@ -74,10 +94,42 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug \
+            --no-daemon \
+            --no-configuration-cache \
+            -Dorg.gradle.jvmargs=-Xmx3g \
+            --stacktrace 2>&1 | tee build.log
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+
+      - name: Show concise error summary on failure
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            echo "=== ERROR SUMMARY ==="
+            grep -E "FAILURE:|What went wrong:|> |Caused by:|e: |ERROR:|Failed to find" build.log | tail -n 60 || tail -n 60 build.log
+          fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk SmartStock.apk
+        run: |
+          if [ ! -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            echo "APK not found! Listing outputs:"
+            find app/build/outputs -maxdepth 4 2>/dev/null || true
+            exit 1
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk SmartStock.apk
+          ls -lh SmartStock.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

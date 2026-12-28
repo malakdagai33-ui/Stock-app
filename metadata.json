@@ -1,0 +1,6 @@
+{
+  "name": "SmartStock",
+  "description": "Smart Stock & Retail Sales mobile app for inventory management, stock purchases, POS retail sales, customer and supplier ledgers, multi-currency financials, and reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

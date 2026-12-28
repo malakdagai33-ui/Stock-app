@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Shop workspace configuration, currency settings, and team membership.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "UID of the shop Super Admin owner." },
+        "name": { "type": "string", "description": "Display name of the shop or business." },
+        "defaultCurrency": { "type": "string", "enum": ["AFN", "USD"], "description": "Default operating currency." },
+        "usdToAfnRate": { "type": "number", "description": "Exchange rate for 1 USD in AFN." },
+        "lowStockDefaultThreshold": { "type": "integer", "description": "Default low stock alert threshold." },
+        "memberUids": { "type": "array", "description": "Bounded list of authorized member UIDs." },
+        "lastBackupAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest backup snapshot." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["ownerId", "name", "defaultCurrency", "usdToAfnRate", "lowStockDefaultThreshold", "memberUids", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Role-based access control profile for a shop team member.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "userUid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "CASHIER", "STOCK_MANAGER"] },
+        "permissions": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "userUid", "name", "email", "role", "permissions", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory catalog item with SKU/barcode, prices, unit, and real-time stock quantity.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "purchasePriceAfn": { "type": "number" },
+        "sellingPriceAfn": { "type": "number" },
+        "currency": { "type": "string", "enum": ["AFN", "USD"] },
+        "stockQty": { "type": "number" },
+        "minStockAlert": { "type": "number" },
+        "damagedQty": { "type": "number" },
+        "expiredQty": { "type": "number" },
+        "imageUri": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "name", "sku", "category", "unit", "purchasePriceAfn", "sellingPriceAfn", "currency", "stockQty", "minStockAlert", "damagedQty", "expiredQty", "active", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Wholesale supplier account and payable balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "balanceAfn": { "type": "number" },
+        "balanceUsd": { "type": "number" },
+        "totalPurchasedAfn": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "name", "phone", "address", "balanceAfn", "balanceUsd", "totalPurchasedAfn", "active", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Retail or wholesale customer account with credit receivable balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "previousBalanceAfn": { "type": "number" },
+        "balanceAfn": { "type": "number" },
+        "balanceUsd": { "type": "number" },
+        "totalSpentAfn": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "name", "phone", "address", "previousBalanceAfn", "balanceAfn", "balanceUsd", "totalSpentAfn", "active", "createdAt", "updatedAt"]
+    },
+    "StockEntry": {
+      "title": "StockEntry",
+      "description": "Confirmed Stock In purchase invoice from a supplier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "invoiceNumber": { "type": "string" },
+        "clientRequestId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "purchaseDateMillis": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["AFN", "USD"] },
+        "exchangeRate": { "type": "number" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "additionalExpenses": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"] },
+        "notes": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "invoiceNumber", "clientRequestId", "supplierId", "supplierName", "purchaseDateMillis", "currency", "exchangeRate", "items", "subtotal", "discount", "additionalExpenses", "grandTotal", "paidAmount", "remainingBalance", "status", "createdByUid", "createdByName", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Confirmed POS retail sale invoice with atomic stock deduction.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "invoiceNumber": { "type": "string" },
+        "clientRequestId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "currency": { "type": "string", "enum": ["AFN", "USD"] },
+        "exchangeRate": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "CREDIT", "PARTIAL"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "itemDiscountsTotal": { "type": "number" },
+        "invoiceDiscount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "estimatedProfitAfn": { "type": "number" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"] },
+        "notes": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "invoiceNumber", "clientRequestId", "customerName", "currency", "exchangeRate", "paymentMethod", "items", "subtotal", "itemDiscountsTotal", "invoiceDiscount", "grandTotal", "paidAmount", "remainingBalance", "estimatedProfitAfn", "status", "createdByUid", "createdByName", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Immutable financial ledger record for sales, purchases, payments, expenses, and reversals.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "entryType": { "type": "string", "enum": ["SALE_INCOME", "SALE_REVERSAL", "PURCHASE_OUTFLOW", "PURCHASE_REVERSAL", "CUSTOMER_PAYMENT", "SUPPLIER_PAYMENT", "EXPENSE", "EXPENSE_REVERSAL"] },
+        "partyType": { "type": "string", "enum": ["CUSTOMER", "SUPPLIER", "CASHBOX", "EXPENSE"] },
+        "partyId": { "type": "string" },
+        "partyName": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "currency": { "type": "string", "enum": ["AFN", "USD"] },
+        "amount": { "type": "number" },
+        "amountAfn": { "type": "number" },
+        "direction": { "type": "string", "enum": ["IN", "OUT", "DEBIT", "CREDIT"] },
+        "notes": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "entryType", "partyType", "partyName", "referenceNumber", "currency", "amount", "amountAfn", "direction", "createdByUid", "createdAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable inventory stock movement history record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "movementType": { "type": "string", "enum": ["STOCK_IN", "SALE_OUT", "SALE_CANCEL_RESTORE", "ADJUSTMENT_ADD", "ADJUSTMENT_SUB", "DAMAGED", "EXPIRED"] },
+        "qtyDelta": { "type": "number" },
+        "qtyAfter": { "type": "number" },
+        "referenceId": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "productId", "productName", "movementType", "qtyDelta", "qtyAfter", "referenceNumber", "createdByUid", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily shop operating expense record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["AFN", "USD"] },
+        "amountAfn": { "type": "number" },
+        "expenseDateMillis": { "type": "integer" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVERSED"] },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "category", "amount", "currency", "amountAfn", "expenseDateMillis", "description", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable user activity and transaction audit log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "actorUid", "actorName", "actorRole", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Shop workspace root document."
+    },
+    "/shops/{shopId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Staff RBAC profiles for a shop."
+    },
+    "/shops/{shopId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products catalog for a shop."
+    },
+    "/shops/{shopId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Suppliers for a shop."
+    },
+    "/shops/{shopId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customers for a shop."
+    },
+    "/shops/{shopId}/stock_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/StockEntry" },
+      "description": "Stock In purchase entries for a shop."
+    },
+    "/shops/{shopId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Retail POS sales for a shop."
+    },
+    "/shops/{shopId}/ledger_entries/{ledgerId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Financial ledger entries for a shop."
+    },
+    "/shops/{shopId}/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Inventory movement history for a shop."
+    },
+    "/shops/{shopId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Operating expenses for a shop."
+    },
+    "/shops/{shopId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable activity audit logs for a shop."
+    }
+  }
+}
